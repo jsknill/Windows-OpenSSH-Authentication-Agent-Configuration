@@ -1,5 +1,17 @@
 # Windows-OpenSSH-Authentication-Agent-Configuration
 
+
+## Skills Demonstrated
+
+- Windows Administration
+- OpenSSH
+- Windows Services
+- SSH Key Authentication
+- Public Key Infrastructure (PKI)
+- PowerShell
+- Service Troubleshooting
+- Remote System Administration
+- 
 # Objective
 
 Configure the Windows OpenSSH Authentication Agent (ssh-agent) to securely store my decrypted SSH private key in memory. This allows me to authenticate to my OpenMediaVault server using SSH key-based authentication without entering my key passphrase for every connection while maintaining strong security.
@@ -29,7 +41,7 @@ Remote User	Jordan
 
 # Problem
 
-The SSH Agent service existed but could not be started.
+The Windows OpenSSH Authentication Agent was installed but could not be started. Initial troubleshooting suggested the service existed but was not correctly configured.
 
 Attempting to start it produced:
 
@@ -43,26 +55,35 @@ This indicated the service was installed but not enabled.
 
 # Investigation
 
-Verified service status:
+VInitially I attempted to verify the service using:
 
 Get-Service ssh-agent
 
-but this failed. so i tried verifying like this:
+This confirmed that the service existed but did not provide enough information to determine why it would not start.
 
-Get-Service ssh-agent |Select-object Status, StartType, Name
+I then gathered additional information by checking the service status and startup type:
 
-The service was:
+Get-Service ssh-agent | Select-Object Status, StartType, Name
 
-Stopped
+This showed:
 
-Further inspection showed the Startup Type was disabled.
+Status: Stopped
+Startup Type: Disabled
 
 # Implementation
-#Enable the SSH Agent
+# Enable the SSH Agent
+Because the SSH Agent service was disabled, Windows prevented it from starting.
+
 Set-Service -Name ssh-agent -StartupType Automatic
-#Start the service
+
+# Start the service
+After enabling automatic startup, the service could be started normally
+
 Start-Service ssh-agent
-#Verify operation
+
+# Verify operation
+Confirm that the service is running.
+
 Get-Service ssh-agent | Select-Object Status, StartType, Name
 
 Output:
@@ -88,36 +109,31 @@ ssh-add -l
 This confirmed the agent was holding my Ed25519 identity.
 
 # Verification
-# Local Network
+# Test 1 – OpenSSH over the Local Network
 
-Connected to the OMV server:
+Connected to the OMV server using its local IP address.
 
 ssh Jordan@192.168.0.2
 
-Result:
+Result
 
-Connected successfully
-No SSH key passphrase requested
-Logged directly into OpenMediaVault
+Connected successfully.
+No SSH key passphrase was requested.
+Logged directly into the OpenMediaVault shell.
 
-This confirmed the SSH Agent successfully supplied my private key to the SSH client.
+This confirmed that the Windows SSH Agent successfully supplied my decrypted private key to the OpenSSH client.
 
-# Remote Access
+# Test 2 – Tailscale SSH
 
-Also tested:
+Connected to the server using its Tailscale IP.
 
 ssh Jordan@100.xxx.xxx.xxx
 
-This produced an unexpected browser authentication.
+Result
 
-Investigation showed this was Tailscale SSH, not standard OpenSSH.
-
-After completing Tailscale's identity verification, access to the server succeeded.
-
-This highlighted the difference between:
-
-Standard OpenSSH running over the Tailscale network
-Tailscale SSH, which performs its own identity verification
+Tailscale required browser-based identity verification.
+After completing the authentication check, access to the server was granted.
+Authentication was handled by Tailscale SSH rather than the local OpenSSH server.
 
 # Lessons Learned
 # SSH Agent is a Windows Service
@@ -153,16 +169,12 @@ This verification only occurs the first time a new hostname or IP address is con
 
 I learned that these are separate technologies.
 
-# OpenSSH
-
-Uses my configured SSH keys.
-Works over either the local network or the Tailscale network.
-
-# Tailscale SSH
-
-Is managed by Tailscale.
-Can require browser-based identity verification.
-Does not rely on my Windows SSH Agent in the same way.
+| OpenSSH                            | Tailscale SSH                                   |
+| ---------------------------------- | ----------------------------------------------- |
+| Uses SSH keys stored on the server | Managed by Tailscale                            |
+| Uses the Windows SSH Agent         | Can require browser-based identity verification |
+| Works over LAN or VPN              | Uses Tailscale access policies                  |
+| Standard OpenSSH authentication    | Tailscale-managed authentication                |
 
 Understanding the distinction helped explain why connections using my Tailscale IP behaved differently than connections to my local IP.
 
