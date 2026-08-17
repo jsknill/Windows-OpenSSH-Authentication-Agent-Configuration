@@ -1,5 +1,5 @@
 # Windows-OpenSSH-Authentication-Agent-Configuration
-
+all users/ ip's are examples and not the real IP/user.
 
 ## Skills Demonstrated
 
@@ -37,7 +37,7 @@ SSH Client	Windows OpenSSH
 SSH Agent	Windows OpenSSH Authentication Agent
 Remote Server	OpenMediaVault 7
 Authentication	Ed25519 SSH Key Pair
-Remote User	Jordan
+Remote User	User x
 
 # Problem
 
@@ -55,7 +55,7 @@ This indicated the service was installed but not enabled.
 
 # Investigation
 
-VInitially I attempted to verify the service using:
+Initially I attempted to verify the service using:
 
 Get-Service ssh-agent
 
@@ -113,7 +113,7 @@ This confirmed the agent was holding my Ed25519 identity.
 
 Connected to the OMV server using its local IP address.
 
-ssh Jordan@192.168.0.2
+ssh User x@192.168.x.x
 
 Result
 
@@ -161,7 +161,7 @@ This was not asking about my personal SSH key.
 
 Instead, Windows was asking whether to trust the server's host key, which was then stored in:
 
-C:\Users\Jordan\.ssh\known_hosts
+C:\Users\User x\.ssh\known_hosts
 
 This verification only occurs the first time a new hostname or IP address is contacted.
 
